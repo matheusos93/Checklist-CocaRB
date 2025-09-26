@@ -1,0 +1,72 @@
+[
+  {
+    "acao": "Remover a tira de LS",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Remover bobina de material de embalagem",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Esvaziar banho de esterilização (verificar frasco, drenar, remover poeira, verificar juntas)",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Enxaguar a câmara asséptica (parte inferior)",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Limpar corpo principal (bicos de ar, laterais, mandíbulas de pressão/aquecimento, rampa de descarga)",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Limpeza da plataforma de vácuo",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Limpeza do exterior da máquina e maçanetas",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Desinfetar painel TPOP e botões/tela sensível ao toque",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Limpar ao redor da máquina",
+    "frequencia": "Diário",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Lubrificação de mandíbulas e rolos específicos",
+    "frequencia": "Semanal",
+    "responsavel": "Manutenção"
+  },
+  {
+    "acao": "Limpeza da unidade dobradora final (roda giratória, fotocélulas, bicos, barras de dobrar, descalcificação)",
+    "frequencia": "Semanal",
+    "responsavel": "Operador/MNT"
+  },
+  {
+    "acao": "Limpeza da unidade estéril (resíduos, poeira, aquecedores, ventiladores, rolos)",
+    "frequencia": "Semanal",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Limpeza da superestrutura (juntas, rolos, bicos LS, interior)",
+    "frequencia": "Semanal",
+    "responsavel": "Operador"
+  },
+  {
+    "acao": "Reinstalar / verificar impressora de jato de tinta",
+    "frequencia": "Semanal",
+    "responsavel": "Operador"
+  }
+]

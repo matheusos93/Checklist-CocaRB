@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e51d2a">
+  <link rel="manifest" href="manifest.json">
+  <title>Checklist A1 – Cuidados e Limpeza</title>
+  <style>
+    :root { --red:#e51d2a; --text:#111; --muted:#6b7280; --card:#f7f7f7; --border:#e6e6e6; }
+    *{box-sizing:border-box}
+    body{margin:0;background:#fff;color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif}
+    header{position:sticky;top:0;background:var(--red);color:#fff;border-bottom:1px solid #c81822;z-index:10}
+    .top{display:flex;align-items:center;gap:12px;padding:10px 16px}
+    .top img{height:32px;width:auto;object-fit:contain;display:block}
+    .title{font-weight:600;letter-spacing:.3px}
+    .bar, .filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#fff;color:var(--text);border-bottom:1px solid var(--border)}
+    .spacer{flex:1}
+    select, input[type="date"], input[type="text"]{background:#fff;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px}
+    input[type="text"]{min-width:160px}
+    button{background:#fff;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 14px;cursor:pointer}
+    button.primary{background:var(--red);border-color:#b1121c;color:#fff}
+    button.ok{background:#16a34a;border-color:#12833d;color:#fff}
+    button.ghost{background:#fff;border:1px solid var(--red);color:var(--red)}
+    .pill{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted)}
+    .wrap{max-width:1000px;margin:0 auto;padding:16px}
+    .grid{display:grid;grid-template-columns:1fr;gap:10px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .muted{color:var(--muted)}
+    .badge{font-size:11px;border:1px solid var(--border);border-radius:8px;padding:4px 8px;background:#fff;color:#555}
+    .badge.ok{background:#e8f6ee;border-color:#bfe9d1;color:#166534}
+    .badge.warn{background:#fff7ed;border-color:#ffedd5;color:#92400e}
+    .disabled{opacity:.55;filter:grayscale(10%)}
+    .disabled button{pointer-events:none;opacity:.7}
+    .hint{font-size:12px;color:#9ca3af;margin-top:6px}
+    .footerbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--border);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <img src="assets/logo.png" alt="Coca-Cola Refrescos Bandeirantes">
+      <div class="title">Checklist A1 – Cuidados e Limpeza</div>
+    </div>
+    <div class="bar">
+      <input id="dataRef" type="date">
+      <button id="btnHoje" class="ghost">HOJE</button>
+      <select id="turno">
+        <option value="Manhã">Turno: Manhã</option>
+        <option value="Tarde">Turno: Tarde</option>
+        <option value="Noite">Turno: Noite</option>
+      </select>
+      <input id="opNome" type="text" placeholder="Nome do operador">
+      <button id="btnSalvarOp" class="primary">Salvar operador</button>
+      <span id="opStatus" class="pill">Operador não definido</span>
+      <span id="validStatus" class="pill">Sem validação</span>
+    </div>
+    <div class="filters">
+      <select id="fFreq">
+        <option value="">Frequência: Todas</option>
+        <option>Diário</option>
+        <option>Semanal</option>
+        <option>Mensal</option>
+      </select>
+      <select id="fResp">
+        <option value="">Responsável: Todos</option>
+        <option>Operador</option>
+        <option>Manutenção</option>
+        <option>Qualidade</option>
+      </select>
+      <span id="status" class="pill">0/0 concluídas</span>
+      <span class="spacer"></span>
+      <button id="btnExport" class="primary">Exportar Excel (CSV)</button>
+    </div>
+  </header>
+
+  <div id="banner" style="display:none;background:#fff3cd;color:#664d03;border:1px solid #ffecb5;margin:12px auto;padding:10px 14px;border-radius:10px;max-width:1000px"></div>
+  <div class="wrap">
+    <div id="lista" class="grid"></div>
+  </div>
+
+  <div class="footerbar">
+    <div class="muted">Dados locais com retenção mínima de 60 dias.</div>
+    <div class="right">
+      <button id="btnLimparExpirado" title="Remover registros antigos">Limpar antigos</button>
+      <input id="supNome" type="text" placeholder="Nome do supervisor">
+      <button id="btnValidar" class="primary">Validação do supervisor</button>
+    </div>
+  </div>
+
+  <script>
+    const RETENTION_DAYS = 60;
+    const KEY = 'checklistRecordsV2';
+    const LAST_OP_KEY = 'checklistLastOperador';
+    const todayIso = new Date().toISOString().slice(0,10);
+    const ITEMS_FALLBACK = [{"acao": "Remover a tira de LS", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Remover bobina de material de embalagem", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Esvaziar banho de esterilização (verificar frasco, drenar, remover poeira, verificar juntas)", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Enxaguar a câmara asséptica (parte inferior)", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Limpar corpo principal (bicos de ar, laterais, mandíbulas de pressão/aquecimento, rampa de descarga)", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Limpeza da plataforma de vácuo", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Limpeza do exterior da máquina e maçanetas", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Desinfetar painel TPOP e botões/tela sensível ao toque", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Limpar ao redor da máquina", "frequencia": "Diário", "responsavel": "Operador"}, {"acao": "Lubrificação de mandíbulas e rolos específicos", "frequencia": "Semanal", "responsavel": "Manutenção"}, {"acao": "Limpeza da unidade dobradora final (roda giratória, fotocélulas, bicos, barras de dobrar, descalcificação)", "frequencia": "Semanal", "responsavel": "Operador/MNT"}, {"acao": "Limpeza da unidade estéril (resíduos, poeira, aquecedores, ventiladores, rolos)", "frequencia": "Semanal", "responsavel": "Operador"}, {"acao": "Limpeza da superestrutura (juntas, rolos, bicos LS, interior)", "frequencia": "Semanal", "responsavel": "Operador"}, {"acao": "Reinstalar / verificar impressora de jato de tinta", "frequencia": "Semanal", "responsavel": "Operador"}];
+
+    // Recurrence helpers
+    function getLastDoneTs(db, acao){
+      let last = null;
+      for(const d of Object.keys(db||{})){
+        for(const t of Object.keys(db[d]||{})){
+          const info = db[d][t] && db[d][t].done && db[d][t].done[acao];
+          if(info && info.ts){
+            const ts = new Date(info.ts).getTime();
+            if(last===null || ts>last) last = ts;
+          }
+        }
+      }
+      return last;
+    }
+    function nextDueDate(freq, lastTs){
+      if(!lastTs) return null;
+      const base = new Date(lastTs);
+      if(freq==='Semanal') base.setDate(base.getDate()+7);
+      else if(freq==='Mensal') base.setDate(base.getDate()+30);
+      else return null;
+      return base;
+    }
+    function humanRemaining(targetDate){
+      const now = new Date();
+      const diffMs = targetDate - now;
+      if(diffMs <= 0) return 'disponível';
+      const dayMs = 24*60*60*1000;
+      const diffDays = Math.floor(diffMs / dayMs);
+      const diffHours = Math.floor((diffMs % dayMs) / (60*60*1000));
+      if(diffDays > 0) return diffDays + ' dia(s) ' + diffHours + ' h';
+      const diffMin = Math.ceil((diffMs % (60*60*1000)) / (60*1000));
+      if(diffHours > 0) return diffHours + ' h ' + diffMin + ' min';
+      return diffMin + ' min';
+    }
+
+    function loadDB(){ try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return{};} }
+    function saveDB(db){ localStorage.setItem(KEY, JSON.stringify(db)); }
+    function getBucket(db, dataRef, turno){ db[dataRef]=db[dataRef]||{}; db[dataRef][turno]=db[dataRef][turno]||{done:{},supervisor:null,operador:null}; return db[dataRef][turno]; }
+    function purgeOld(db){ const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-RETENTION_DAYS); const keep={}; for(const d of Object.keys(db)){const dt=new Date(d); if(dt>=cutoff) keep[d]=db[d];} return keep; }
+
+    const dataRefEl=document.getElementById('dataRef');
+    const btnHoje=document.getElementById('btnHoje');
+    const turnoEl=document.getElementById('turno');
+    const supNomeEl=document.getElementById('supNome');
+    const btnValidar=document.getElementById('btnValidar');
+    const validStatus=document.getElementById('validStatus');
+    const opNomeEl=document.getElementById('opNome');
+    const btnSalvarOp=document.getElementById('btnSalvarOp');
+    const opStatus=document.getElementById('opStatus');
+    const listEl=document.getElementById('lista');
+    const fFreqEl=document.getElementById('fFreq');
+    const fRespEl=document.getElementById('fResp');
+    const statusEl=document.getElementById('status');
+    const btnLimparExpirado=document.getElementById('btnLimparExpirado');
+    const btnExport=document.getElementById('btnExport');
+
+    dataRefEl.value=todayIso;
+    let db=purgeOld(loadDB()); saveDB(db);
+    let items=[];
+    fetch('items.json')
+      .then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(json => { items = Array.isArray(json) ? json : ITEMS_FALLBACK; render(); })
+      .catch(err => { console.error('Falha ao carregar items.json', err); items = ITEMS_FALLBACK; render(); const b=document.getElementById('banner'); b.style.display='block'; b.textContent='Aviso: não foi possível carregar items.json, usando lista local embutida.'; });
+
+    try{const lastOp=localStorage.getItem(LAST_OP_KEY); if(lastOp) opNomeEl.value=lastOp;}catch(e){}
+
+    [dataRefEl,turnoEl,fFreqEl,fRespEl].forEach(el=>el.addEventListener('change',render));
+    btnHoje.addEventListener('click',()=>{dataRefEl.value=todayIso; render();});
+    btnSalvarOp.addEventListener('click',()=>{
+      const nome=opNomeEl.value.trim();
+      if(!nome){alert('Informe o nome do operador.');return;}
+      let db=loadDB(); const bucket=getBucket(db,dataRefEl.value,turnoEl.value);
+      bucket.operador={nome,ts:new Date().toISOString()}; saveDB(db);
+      try{localStorage.setItem(LAST_OP_KEY,nome);}catch(e){}
+      render();
+    });
+    btnValidar.addEventListener('click',()=>{
+      const nome=supNomeEl.value.trim(); if(!nome){alert('Informe o nome do supervisor.');return;}
+      let db=loadDB(); const bucket=getBucket(db,dataRefEl.value,turnoEl.value);
+      bucket.supervisor={nome,validado:true,ts:new Date().toISOString()}; saveDB(db); render();
+    });
+    btnLimparExpirado.addEventListener('click',()=>{db=purgeOld(loadDB()); saveDB(db); render(); alert('Registros antigos removidos.');});
+
+    btnExport.addEventListener('click',()=>{
+      const db=loadDB();
+      const rows=[['Data','Turno','Ação','Frequência','Responsável','Status','Timestamp','Operador','Supervisor']];
+      const sortDates = Object.keys(db).sort();
+      for(const data of sortDates){
+        for(const turno of Object.keys(db[data])){
+          const bucket=db[data][turno]||{};
+          const done=bucket.done||{};
+          const supervisor=bucket.supervisor&&bucket.supervisor.nome?bucket.supervisor.nome:'';
+          const operadorDefault=bucket.operador&&bucket.operador.nome?bucket.operador.nome:'';
+          items.forEach(it=>{
+            const info=done[it.acao];
+            const status=info?'Concluída':'Pendente';
+            const ts=info?info.ts:'';
+            const operadorLinha=info&&info.operador?info.operador:operadorDefault;
+            rows.push([data,turno,it.acao,it.frequencia,it.responsavel,status,ts,operadorLinha,supervisor]);
+          });
+        }
+      }
+      const csv = rows.map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+      const bom = '\ufeff';
+      const blob = new Blob([bom + csv], {type:'text/csv;charset=utf-8;'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='checklist_export_' + new Date().toISOString().slice(0,10) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+
+    function toggleDone(acao,value){
+      let db=loadDB(); const bucket=getBucket(db,dataRefEl.value,turnoEl.value);
+      if(value){const op=bucket.operador&&bucket.operador.nome?bucket.operador.nome:''; bucket.done[acao]={ts:new Date().toISOString(),operador:op};}
+      else delete bucket.done[acao];
+      saveDB(db); render();
+    }
+
+    function render(){
+      let db=loadDB(); const bucket=getBucket(db,dataRefEl.value,turnoEl.value);
+
+      if(bucket.operador&&bucket.operador.nome) opStatus.textContent='Operador: ' + bucket.operador.nome; else opStatus.textContent='Operador não definido';
+      if(bucket.supervisor&&bucket.supervisor.validado){validStatus.textContent='Validado por ' + bucket.supervisor.nome + ' • ' + new Date(bucket.supervisor.ts).toLocaleString();btnValidar.className='ok';btnValidar.textContent='Validado';}
+      else{validStatus.textContent='Sem validação';btnValidar.className='primary';btnValidar.textContent='Validação do supervisor';}
+
+      const freq=fFreqEl.value,resp=fRespEl.value;
+      const filtered=items.filter(it=>(!freq||it.frequencia===freq)&&(!resp||it.responsavel===resp));
+
+      listEl.innerHTML='';
+
+      filtered.forEach(it=>{
+        const card=document.createElement('div'); card.className='card';
+        const row=document.createElement('div'); row.className='row';
+
+        // Recurrence decision (global last completion)
+        const lastTs = getLastDoneTs(db, it.acao);
+        const due = nextDueDate(it.frequencia, lastTs);
+        const available = !due || due <= new Date();
+
+        const left=document.createElement('div'); const title=document.createElement('div'); title.textContent=it.acao;
+        const meta=document.createElement('div'); meta.className='muted'; meta.textContent=it.frequencia + ' • ' + it.responsavel;
+        left.appendChild(title); left.appendChild(meta);
+
+        const right=document.createElement('div'); right.style.display='flex'; right.style.gap='8px'; right.style.alignItems='center';
+        const isDone=!!bucket.done[it.acao];
+        const badge=document.createElement('span'); badge.className='badge ' + (isDone?'ok':'warn'); badge.textContent=isDone?'Concluída':'Pendente';
+        const btn=document.createElement('button'); btn.className=isDone?'':'primary'; btn.textContent=isDone?'Desfazer':'Concluir';
+        btn.addEventListener('click',()=>toggleDone(it.acao,!isDone));
+
+        if(!available && !isDone){
+          card.classList.add('disabled');
+          btn.disabled = true;
+          badge.className='badge'; // neutral
+          badge.textContent='Aguardando janela';
+        }
+
+        right.appendChild(badge); right.appendChild(btn);
+        row.appendChild(left); row.appendChild(right);
+        card.appendChild(row);
+
+        if(isDone){
+          const t=document.createElement('div'); t.className='muted'; t.style.marginTop='6px';
+          const info=bucket.done[it.acao]; const opTxt=info.operador?(' • por ' + info.operador):'';
+          t.textContent='Concluída em ' + new Date(info.ts).toLocaleString() + opTxt;
+          card.appendChild(t);
+        } else if(!available && due){
+          const hint=document.createElement('div'); hint.className='hint';
+          hint.textContent = 'Disponível em ' + humanRemaining(due) + ' (libera em ' + due.toLocaleDateString() + ')';
+          card.appendChild(hint);
+        }
+
+        listEl.appendChild(card);
+      });
+
+      const total=filtered.length; const concluidas=filtered.filter(it=>bucket.done[it.acao]).length;
+      statusEl.textContent=concluidas + '/' + total + ' concluídas';
+    }
+
+    if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js'));}
+  </script>
+</body>
+</html>
